@@ -360,6 +360,15 @@ export type RaiseResult =
   | { ok: true; refundRequestId: number; kind: PurchaseKind; email: Email }
   | Failure;
 
+function isOpenRefundRequestConflict(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "SQLITE_CONSTRAINT_UNIQUE"
+  );
+}
+
 export async function raiseRefundRequest(
   db: Db,
   purchaseId: number,
@@ -383,16 +392,28 @@ export async function raiseRefundRequest(
     return { ok: false, status: 404, error: "Purchase not found." };
   }
 
-  const refundRequest = db
-    .insert(refunds)
-    .values({
-      purchaseId: purchase.id,
-      status: RefundStatus.Open,
-      reason,
-      requestedAt: now.toISOString(),
-    })
-    .returning()
-    .get();
+  let refundRequest: typeof refunds.$inferSelect;
+  try {
+    refundRequest = db
+      .insert(refunds)
+      .values({
+        purchaseId: purchase.id,
+        status: RefundStatus.Open,
+        reason,
+        requestedAt: now.toISOString(),
+      })
+      .returning()
+      .get();
+  } catch (error) {
+    if (isOpenRefundRequestConflict(error)) {
+      return {
+        ok: false,
+        status: 409,
+        error: "You already have an open refund request on this purchase.",
+      };
+    }
+    throw error;
+  }
 
   await sendSafely(
     notifications,

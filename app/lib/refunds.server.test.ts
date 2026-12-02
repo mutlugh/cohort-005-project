@@ -191,6 +191,23 @@ describe("raising a Refund Request", () => {
     );
   });
 
+  it("enforces one Open Refund Request per Purchase in the database", async () => {
+    const purchase = buyForSelf(base.user.id);
+    await raise(purchase.id, base.user.id);
+
+    expect(() =>
+      db
+        .insert(schema.refunds)
+        .values({
+          purchaseId: purchase.id,
+          status: RefundStatus.Open,
+          reason: "A concurrent request.",
+          requestedAt: NOW.toISOString(),
+        })
+        .run()
+    ).toThrow(/UNIQUE constraint failed/);
+  });
+
   it("keeps the fourteenth day open and closes the fifteenth", () => {
     const onDay14 = buyForSelf(base.user.id, 14);
     const onDay15 = buyForSelf(addStudent("Ben").id, 15);

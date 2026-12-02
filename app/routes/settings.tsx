@@ -117,7 +117,9 @@ export async function action({ request }: Route.ActionArgs) {
   const parsed = parseFormData(formData, settingsSchema);
 
   if (!parsed.success) {
-    return data({ errors: parsed.errors }, { status: 400 });
+    throw data(Object.values(parsed.errors)[0] ?? "Invalid input.", {
+      status: 400,
+    });
   }
 
   if (parsed.data.intent === "set-notification-preference") {
@@ -141,10 +143,9 @@ export async function action({ request }: Route.ActionArgs) {
       }
     );
     if (!saved) {
-      return data(
-        { preferenceError: "Couldn't save that setting. Please try again." },
-        { status: 502 }
-      );
+      throw data("Couldn't save that setting. Please try again.", {
+        status: 502,
+      });
     }
     return { preferenceSaved: true };
   }
@@ -179,10 +180,6 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
   useEffect(() => {
     if (fetcher.state === "idle" && fetcher.data?.success) {
       toast.success("Profile updated successfully.");
-    }
-    if (fetcher.state === "idle" && fetcher.data?.errors) {
-      const firstError = Object.values(fetcher.data.errors)[0] as string | undefined;
-      if (firstError) toast.error(firstError);
     }
   }, [fetcher.state, fetcher.data]);
 
@@ -345,16 +342,6 @@ function NotificationSwitch({
   const checked = typeof pending === "string" ? pending === "true" : enabled;
   const { label, description } = NOTIFICATION_CATEGORY_LABELS[category];
   const id = `notification-${category}`;
-
-  useEffect(() => {
-    if (
-      fetcher.state === "idle" &&
-      fetcher.data &&
-      "preferenceError" in fetcher.data
-    ) {
-      toast.error(fetcher.data.preferenceError);
-    }
-  }, [fetcher.state, fetcher.data]);
 
   return (
     <div className="flex items-start justify-between gap-4">

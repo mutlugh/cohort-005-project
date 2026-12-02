@@ -7,6 +7,7 @@ import {
   uniqueIndex,
   type AnySQLiteColumn,
 } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
 
 export enum UserRole {
   Student = "student",
@@ -253,7 +254,12 @@ export const refunds = sqliteTable(
     // on an approval. Enforced on write.
     decisionNote: text("decision_note"),
   },
-  (table) => [index("refunds_purchase_idx").on(table.purchaseId)]
+  (table) => [
+    index("refunds_purchase_idx").on(table.purchaseId),
+    uniqueIndex("refunds_one_open_per_purchase_unique")
+      .on(table.purchaseId)
+      .where(sql`${table.status} = 'open'`),
+  ]
 );
 
 export const teams = sqliteTable("teams", {
