@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX `refunds_one_open_per_purchase_unique` ON `refunds` (`purchase_id`) WHERE "refunds"."status" = 'open';
