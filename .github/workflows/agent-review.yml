@@ -161,7 +161,7 @@ jobs:
         run: npm ci
 
       - name: Install Claude Code
-        run: npm install -g @anthropic-ai/claude-code
+        run: npm install -g @openai/codex
 
       - name: Migrate and seed the database
         # The pre-commit hook runs on every commit the agent makes, and the

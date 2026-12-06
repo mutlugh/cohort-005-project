@@ -130,7 +130,7 @@ jobs:
         run: npm ci
 
       - name: Install Claude Code
-        run: npm install -g @anthropic-ai/claude-code
+        run: npm install -g @openai/codex
 
       - name: Migrate and seed the database
         # The agent gets a real database, because half of this repo's checks
